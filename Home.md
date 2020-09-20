@@ -69,15 +69,15 @@ FEEDS = {
 </details>
 
 
-## triggers.py
-Aseta regex-triggereitä, joihin botti reagoi emojilla, kuvalla/GIF:illä tai satunnaisella rivillä listasta tai tiedostosta. Tiedosto voi olla lokaali tai URL.
+## triggers.py - tulossa
+Aseta regex-triggereitä, joihin botti reagoi (satunnaisella) emojilla, kuvalla/GIF:illä tai tekstillä listasta tai tiedostosta (lokaali/url).
 
-Sisältää myös regex-rivimuokkauksen (botti ulostaa muokatun rivin): 
+Sisältää myös regex-substituutti-toiminnon, jolla voi käskyttää bottia oksentamaan läheisestä keskusteluhistoriasta löytyviä rivejä muokattuina.
 ```
-s!regex!substituutti!x
+s?regex?substituutti?x
 
- ! = mikä tahansa erotinmerkki, paitsi A-Z, välilyönti tai / 
- x = optionaalinen parametri (g = global, i = ignore case)
+ ? = mikä tahansa erotinmerkki, paitsi A-Z, välilyönti tai / 
+ x = optionaalinen parametri (g = muuta kaikki osumat, i = kirjainkoosta riippumaton)
 ```
 
 <details>
