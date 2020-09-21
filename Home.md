@@ -93,7 +93,7 @@ s?regex?substituutti?x
 # TRIGGERS-asetuksen rakenne: 
 # {
 #    'server_id_1, server_id_2': {
-#        'regex_trigger_1': [
+#        'regex_trigger_1': [ # Mikäli rivejä/toimintoja on useita, arvotaan näistä yksi
 #            'tekstirivi',
 #            'TOIMINTO=toiminto',
 #        ],
@@ -101,12 +101,11 @@ s?regex?substituutti?x
 #            ...    
 #        ],  
 #    },
-#    'server_id_3, server_id_4': {
+#    'server_id_1, server_id_3': { # Sama serveri voi olla tarvittaessa useassa eri triggerinipussa
 #        ...
 #    },
 # }
 #
-# Mikäli rivejä/toimintoja on useita, arvotaan näistä yksi.
 #
 # Toimintokytkimet:
 # - FILE: satunnainen rivi tekstitiedostosta (lokaali tai URL)
