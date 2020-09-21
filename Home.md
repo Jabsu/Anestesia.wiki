@@ -12,7 +12,7 @@ Tuetut virrat:
 <details>
 <summary>Konfigurointi</summary>
 
-```
+```python
 # SQLite-tietokannan nimi
 FEEDGASM_DATABASE = 'mods/feedgasm/feedgasm.db'
 
