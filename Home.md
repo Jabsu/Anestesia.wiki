@@ -183,10 +183,10 @@ SECS_PER_CHAR = 0.1
 # Regex-rivimuokkaus käytössä 
 REGSUBS = True
 
-# Käydään läpi tämä määrä rivejä regex-muokkausta yrittäessä
+# Käydään läpi tämä määrä viimeisimpiä rivejä regex-muokkausta yrittäessä
 REGSUBS_HISTORY_LIMIT = 100
 
-# Ohita botin rivit
+# Ohitetaan botin omat rivit regex-muokkausta yrittäessä
 REGSUBS_SKIP_BOT = True
 ```
 </details>
