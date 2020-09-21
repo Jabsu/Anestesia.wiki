@@ -69,7 +69,7 @@ FEEDS = {
 </details>
 
 
-## triggers.py - tulossa
+## triggers.py
 Aseta regex-triggereitä, joihin botti reagoi (satunnaisella) emojilla, kuvalla/GIF:illä tai tekstillä listasta tai tiedostosta (lokaali/url).
 
 Sisältää myös regex-substituutti-toiminnon, jolla voi käskyttää bottia oksentamaan läheisestä keskusteluhistoriasta löytyviä rivejä muokattuina.
@@ -83,5 +83,111 @@ s?regex?substituutti?x
 <details>
 <summary>Konfigurointi</summary>
 
-Se on helppoa.
+```python
+# ---------------------------------------------------------------------------------------------------------
+# triggers.py
+# ---------------------------------------------------------------------------------------------------------
+
+# Regex-triggeriasetukset
+# 
+# TRIGGERS-asetuksen rakenne: 
+# {
+#    'server_id_1, server_id_2': {
+#        'regex_trigger_1': [
+#            'tekstirivi',
+#            'TOIMINTO=toiminto',
+#        ],
+#        'regex_trigger_2': [
+#            ...    
+#        ],  
+#    },
+#    'server_id_3, server_id_4': {
+#        ...
+#    },
+# }
+#
+# Mikäli rivejä/toimintoja on useita, arvotaan näistä yksi.
+#
+# Toimintokytkimet:
+# - FILE: satunnainen rivi tekstitiedostosta (lokaali tai URL)
+# - REACT: botti reagoi emojilla (custom-emojit :aliaksella:, muutoin unicodena*)
+# - EMBED: kuva/GIF
+#
+#  * Unicode-emojin saat kirjoittamalla Discordissa \:emoji:
+#
+# Tekstiriveissä käytettävät muuttujat (esim. '%NICK%, olipa kauniisti sanottu'):
+# - %NICK% = nimimerkki ilman mentionia
+# - %MENT% = nimimerkki @mentionina
+#
+
+TRIGGERS = {
+    '217544751639953409': {
+        '(^|[^a-ö])tissit': [
+            'REACT=♥',
+            'REACT=:dolan:',
+        ],
+        'satunnainen sananlasku': [
+            'FILE=http://hupidomain.fi/tekstitiedosto1.txt',
+            'FILE=/home/nakke/txt/tekstitiedosto2.txt',
+        ],
+        '^<@\w+> on \w+($|\.)': [
+            '%MENT%, sinä se vasta oletkin.',
+        ],
+        'kysymys': [
+            'Onko olemassa palavaa vettä?',
+            'Kuka keksi rakkauden?',
+            'Muistaako kukaan sitä veristä miestä silloin Marjaniemessä?',
+            'Kuka murhasi Kyllikki Saaren?',
+            'Miks kaikki kaunis on niin naiivia?',
+        ],
+        '^nii[.!]?$': [
+            'REACT=😱',
+            'REACT=🙀',
+            'REACT=:ohhuh:',
+            'REACT=:ohhuh2:',
+            'REACT=:ohhuh3:',
+            'REACT=:ohhuh4:',
+        ],
+        '^e$': [
+            'REACT=:screamy:',
+            'REACT=:ohhuh:',
+            'Hesus miten jäykkä.',
+        ],
+        '^hmm([.]+|)$': [
+            'REACT=:thonk:',
+            'Mitäs mietit?',
+        ],
+        '^!eta \w+': [
+            'Soon™ :nakke:',
+        ],
+        '([^a-z]|^)allu([^a-z]|$)': [
+            'EMBED=https://dl.dropboxusercontent.com/s/qanomnbj0jnqyxe/allu.png',
+            'EMBED=https://dl.dropboxusercontent.com/s/6dfodphx99z0xb5/allu2.png',
+            'EMBED=https://dl.dropboxusercontent.com/s/w4wyswl3gnksixy/allu3.png',
+            'EMBED=https://dl.dropboxusercontent.com/s/xb3cmzaagw32u27/allu4.jpg',
+        ],
+        '(([^a-ö]|^)vit(tu|ut|un)|saatana|perkele|hele?vet|jumalaut)': [
+            'REACT=🤗',
+        ],
+    },
+}
+
+# Embedien reunaväri (0x-alkuinen heksadesimaali, jätä tyhjäksi jos haluat satunnaisen värin)
+TRIGGER_EMBED_COLOR = ''
+
+# Botti heittäytyy kirjoitustilaan tekstuaalisten reaktioiden kohdalla
+SIMULATE_HUMANS = True
+
+# Botin kirjoitusvauhti (sekuntia per merkki)
+SECS_PER_CHAR = 0.1
+
+# Regex-rivimuokkaus käytössä 
+REGSUBS = True
+
+# Käydään läpi tämä määrä rivejä regex-muokkausta yrittäessä
+REGSUBS_HISTORY_LIMIT = 100
+
+# Ohita botin rivit
+REGSUBS_SKIP_BOT = True
+```
 </details>
