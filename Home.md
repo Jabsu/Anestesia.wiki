@@ -69,6 +69,78 @@ FEEDS = {
 </details>
 
 
+## chat_log.py
+Tallentaa haluttujen kanavien keskustelut tiedostoon mIRC-lokiformaatissa (vanhoja kunnon IRC-tilastogeneraattoreita silmällä
+pitäen). Sisältää myös regex-lokihaun ja mahdollisuuden tallentaa kanavien keskusteluhistoriat retrospektiivisesti.
+
+Tulossa: 
+- Tietokantatallennus tilastoimista ja parempaa lokihakua varten
+- Tasot ja tasoihin perustuvat roolit käyttäjien sanamäärien perusteella
+
+<details>
+<summary>Komennot</summary>
+
+```
+!loki (§käyttäjä) regex-haku
+    - Hakee maksimissaan 10 vanhinta osumaa
+    - Esimerkki: !loki §NickAndros ol?isi?pa (kalja|olutt)a
+!lokir --||--
+    - Hakee maksimissaan 10 uusinta osumaa
+    - Ei sisällä käsittelytavan vuoksi päivämääriä mIRC-lokihaussa
+!historia (kanavan id)
+    - Admin-komento
+    - Tallentaa halutun/tämänhetkisen kanavan lokin tiedostoon
+    - Varaudu odottelemaan, mikäli kanavalla on pitkä ja värikäs historia. Vertailun vuoksi neljän vuoden lokin (joka sisälsi yli
+    220 000 riviä) läpikäyminen kesti 40 minuuttia. Hitaus johtuu pääosin Discordin rajapinnasta: vanhat viestit joudutaan 
+    lataamaan pieninä nippuina ja näitä pyyntöjä jarrutetaan ylikuormituksen vuoksi.
+```
+</details>
+
+<details>
+<summary>Konfigurointi</summary>
+
+```python
+# ---------------------------------------------------------------------------------------------------------
+# chat_log.py
+# ---------------------------------------------------------------------------------------------------------
+
+# Serverit, joiden keskustelut logataan tietokantaan ja/tai tekstitiedostoon (mIRC-lokiformaatissa)
+CHAT_LOG_SERVERS = {
+    '217544751639953409': {
+        'database': True, # tietokantatallennus (hyödyllinen regex-lokihauissa)
+        'log_file': True, # tiedostotallennus (mIRC-lokiformaatissa)
+        'channels': ['217576842654121984', '218529352617426944'], # logattavat kanavat ([] = kaikki kanavat)
+    },
+}
+
+# Lokitiedoston sijainti ja nimirakenne
+# Tuetut muuttujat: $server_id$, $server_name$, $channel_id$, $channel_name$
+CHAT_LOG_FILENAME = 'logs/$server_name$_#$channel_name$.log'
+
+# SQLite-tietokantatiedosto
+CHAT_LOG_DATABASE = 'mods/chat_log/chat_log.db'
+
+# Roolikohtaiset nimimerkki-prefixit (mIRC-lokitallennusta varten):
+CHAT_LOG_NICK_PREFIXES = {
+    '217546906765623296': '@',
+    '217577600493682689': '+',
+    'default': ' ',
+}
+
+# Laskukaava vaadittavien sanojen määrälle per taso
+CHAT_LOG_XP_FORMULA = '500 * (level ** 2) - (500 * level)'
+
+# Tasokohtaiset roolit (tasoon vaadittava sanamäärä perustuu oletuslaskukaavaan)
+CHAT_LOG_ROLES = {
+    '2': '2424243242525252524', # 1 000 sanaa
+    '5': '2523231235123513135', # 10 000 sanaa
+    '10': '2523231235123513135', # 45 000 sanaa
+    '20': '3233214213421313253', # 190 000 sanaa
+}
+```
+</details>
+
+
 ## triggers.py
 Aseta regex-triggereitä, joihin botti reagoi (satunnaisella) emojilla, kuvalla/GIF:illä tai tekstillä listasta tai tiedostosta (lokaali/url).
 
