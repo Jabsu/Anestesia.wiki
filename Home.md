@@ -72,7 +72,7 @@ FEEDS = {
 ## chat_log.py
 - Tallentaa haluttujen kanavien keskustelut tiedostoon mIRC-lokiformaatissa (vanhoja kunnon IRC-tilastogeneraattoreita silmällä
 pitäen) 
-- Sisältää regex-lokihaun ja mahdollisuuden tallentaa kanavien keskusteluhistoriat retrospektiivisesti
+- Regex-lokihaku ja mahdollisuus tallentaa kanavien keskusteluhistoriat retrospektiivisesti
 - Tasot ja tasoihin perustuvat roolit käyttäjien sanamäärien perusteella
 
 Tulossa: 
