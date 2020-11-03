@@ -95,12 +95,13 @@ Lokihaku:<br>
     - Hakee maksimissaan 10 uusinta osumaa
     - Ei sisällä käsittelytavan vuoksi päivämääriä mIRC-lokihaussa
 !historia (kanavan id)
-    - Admin-komento
     - Tallentaa halutun/tämänhetkisen kanavan lokin tietokantaan ja/tai tekstitiedostoon
-    - Useita tallennuksia voi olla menossa samanaikaisesti, mutta suositeltava maksimi on 2
+    - Useita prosesseja voi olla menossa samanaikaisesti
     - Varaudu odottelemaan, mikäli kanavalla on pitkä ja värikäs historia. Vertailun vuoksi neljän vuoden lokin 
       (joka sisälsi yli 220 000 riviä) läpikäyminen kesti 40 minuuttia. Hitaus johtuu pääosin Discordin rajapinnasta: 
       vanhat viestit joudutaan lataamaan pieninä nippuina ja näitä pyyntöjä jarrutetaan ylikuormituksen vuoksi.
+    - Admin-komento
+
 ```
 </details>
 
