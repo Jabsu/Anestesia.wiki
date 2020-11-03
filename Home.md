@@ -70,13 +70,10 @@ FEEDS = {
 
 
 ## chat_log.py
-- Tallentaa haluttujen kanavien keskustelut tiedostoon mIRC-lokiformaatissa (vanhoja kunnon IRC-tilastogeneraattoreita silmällä
+- Tallentaa haluttujen kanavien keskustelut SQLite-tietokantaan ja/tai tekstitiedostoon mIRC-lokiformaatissa (vanhoja kunnon IRC-tilastogeneraattoreita silmällä
 pitäen) 
 - Regex-lokihaku ja mahdollisuus tallentaa kanavien keskusteluhistoriat retrospektiivisesti
 - Tasot ja tasoihin perustuvat roolit käyttäjien sanamäärien perusteella
-
-Tulossa: 
-- Tietokantatallennus tilastoimista ja parempaa lokihakua varten
 
 <details>
 <summary>Kuvaesimerkit</summary>
@@ -99,10 +96,11 @@ Lokihaku:<br>
     - Ei sisällä käsittelytavan vuoksi päivämääriä mIRC-lokihaussa
 !historia (kanavan id)
     - Admin-komento
-    - Tallentaa halutun/tämänhetkisen kanavan lokin tiedostoon
-    - Varaudu odottelemaan, mikäli kanavalla on pitkä ja värikäs historia. Vertailun vuoksi neljän vuoden lokin (joka sisälsi yli
-    220 000 riviä) läpikäyminen kesti 40 minuuttia. Hitaus johtuu pääosin Discordin rajapinnasta: vanhat viestit joudutaan 
-    lataamaan pieninä nippuina ja näitä pyyntöjä jarrutetaan ylikuormituksen vuoksi.
+    - Tallentaa halutun/tämänhetkisen kanavan lokin tietokantaan ja/tai tekstitiedostoon
+    - Useita tallennuksia voi olla menossa samanaikaisesti, mutta suositeltava maksimi on 2
+    - Varaudu odottelemaan, mikäli kanavalla on pitkä ja värikäs historia. Vertailun vuoksi neljän vuoden lokin 
+      (joka sisälsi yli 220 000 riviä) läpikäyminen kesti 40 minuuttia. Hitaus johtuu pääosin Discordin rajapinnasta: 
+      vanhat viestit joudutaan lataamaan pieninä nippuina ja näitä pyyntöjä jarrutetaan ylikuormituksen vuoksi.
 ```
 </details>
 
@@ -110,16 +108,13 @@ Lokihaku:<br>
 <summary>Konfigurointi</summary>
 
 ```python
-# ---------------------------------------------------------------------------------------------------------
-# chat_log.py
-# ---------------------------------------------------------------------------------------------------------
-
-# Serverit, joiden keskustelut logataan tietokantaan ja/tai tekstitiedostoon (mIRC-lokiformaatissa)
+# Serverit, joiden keskustelut logataan tietokantaan ja/tai tekstitiedostoon
 CHAT_LOG_SERVERS = {
     '217544751639953409': {
         'database': True, # tietokantatallennus (hyödyllinen regex-lokihauissa)
         'log_file': True, # tiedostotallennus (mIRC-lokiformaatissa)
-        'channels': ['217576842654121984', '218529352617426944'], # logattavat kanavat ([] = kaikki kanavat)
+        'channels': ['217576842654121984', '218529352617426944', '399506424406736896'], # logattavat kanavat ([] = kaikki kanavat)
+        'class': 'ChatLogServerA', # serverikohtaisten asetusten luokka (nimi ei saa sisältää erikoismerkkejä tai välilyöntejä)
     },
 }
 
@@ -127,97 +122,122 @@ CHAT_LOG_SERVERS = {
 # Tuetut muuttujat: $server_id$, $server_name$, $channel_id$, $channel_name$
 CHAT_LOG_FILENAME = 'logs/$server_name$_#$channel_name$.log'
 
-# SQLite-tietokantatiedosto
-CHAT_LOG_DATABASE = 'mods/chat_log/chat_log.db'
+# SQLite-tietokannan sijainti ja nimirakenne
+# Tuetut muuttujat: $server_id$, $server_name$
+CHAT_LOG_DATABASE = 'mods/chat_log/$server_name$.db'
 
-# Roolikohtaiset nimimerkki-prefixit (mIRC-lokitallennusta varten):
-CHAT_LOG_NICK_PREFIXES = {
-    '217546906765623296': '@',
-    '217577600493682689': '+',
-    'default': ' ',
-}
+# Oletusasetukset (nämä voi ylikirjoittaa serverikohtaisissa asetusluokissa)
+# Huomaathan, että sisennykset ovat välilyöntejä
+class ChatLogDefaults:
+    
+    def __init__(self):
+        
+        # Kanavan keskusteluhistoria (!historia-komennolla) tallennetaan
+        # 'db' = vain tietokantaan
+        # 'text' = vain tekstiedostoon (mIRC-lokiformaatissa)
+        # 'both' = molempiin
+        self.CHAT_LOG_HISTORY_SAVED_TO = 'both'
+        
+        # Tasoilmoitukset käytössä
+        self.CHAT_LOG_LEVELING_SPAM = True
 
-# Tasoilmoitukset käytössä
-CHAT_LOG_LEVELING_SPAM = True
+        # Tasot nousevat retrospektiivisesti, kun kanavan keskusteluhistoria tallennetaan komennolla
+        # (Tyhjennä users.json-tiedostossa serverikohtainen sisältö ("server_id": {}) tai poista koko tiedosto ennen tätä, mikäli 
+        # tämä on jo generoitu, muuten sanojen laskenta ei ala alusta)
+        self.CHAT_LOG_RETROSPECTIVE_LEVELING = True
+        
+        # Laskukaava vaadittavien sanojen määrälle per taso
+        self.CHAT_LOG_XP_FORMULA = '250 * (level ** 2) - (250 * level)'
 
-# Tasoilmoituskanava ('' = ilmoitus tulee sille kanavalle, missä viesti on lähetetty)
-CHAT_LOG_LEVELING_CHAN = ''
+        # Poistetaanko edellinen tasokohtainen rooli, kun saavutetaan uusi?
+        self.CHAT_LOG_REMOVE_OLD_ROLE = True
 
-# Laskukaava vaadittavien sanojen määrälle per taso
-CHAT_LOG_XP_FORMULA = '250 * (level ** 2) - (250 * level)'
+        # Embedin otsikko
+        self.CHAT_LOG_TOAST = [
+            '**$nick$** on saavuttanut tason **$level$** ',
+            '**$nick$** kipusi ihan noin vaan tasolle **$level$** ',
+            '**$nick$** loikkasi tasolle **$level$** ',
+            '**$nick$** saavutti tason **$level$** ',
+            '**$nick$** singahti tasolle **$level$** ',
+            '**$nick$** puhui itsensä tasolle **$level$** ',
+        ]
 
-# Tasokohtaiset roolit
-CHAT_LOG_AWARDS = {
-    '2': '770359140110958632', # 500 sanaa, jos käytössä oletuslaskukaava
-    '5': '770359752336080906', # 5 000 sanaa
-    '10': '770360163067625512', # 22 500 sanaa
-    '20': '770361085370433536', # 95 000 sanaa
-}
+        # Otsikon etuliite (jätä tyhjäksi, jos et halua etuliitettä)
+        # Escapeta (\) emoji, jos haluat, ettei Discord korvaa sitä omalla versiollaan
+        self.CHAT_LOG_TOAST_PREFIX = [
+            '\🤗 ',
+            '\❤️ ',
+            '\💚 ', 
+            '\💜 ',
+            '\🧡 ',
+            '\💙 ',
+            '\🤍 ',
+            '\🤎 ', 
+            '\💗 ', 
+            '\💖 ',
+        ]
 
-# Poistetaanko edellinen tasokohtainen rooli, kun saavutetaan uusi?
-CHAT_LOG_REMOVE_OLD_ROLE = True
+        # Otsikon jälkiliite (jätä tyhjäksi, jos et halua jälkiliitettä)
+        #  'prefix': sama kuin etuliite
+        #  'random_prefix': sama kuin etuliite, mutta uudestaan arvottuna
+        #  [uusi_lista]
+        self.CHAT_LOG_TOAST_SUFFIX = 'prefix'
 
-# Embedin otsikko
-CHAT_LOG_TOAST = [
-   '**$nick$** on saavuttanut tason **$level$** ',
-   '**$nick$** kipusi ihan noin vaan tasolle **$level$** ',
-   '**$nick$** loikkasi tasolle **$level$** ',
-   '**$nick$** saavutti tason **$level$** ',
-   '**$nick$** singahti tasolle **$level$** ',
-   '**$nick$** puhui itsensä tasolle **$level$** ',
-]
+        # Onnittelua edeltävä teksti, jos uusi rooli saavutettu
+        self.CHAT_LOG_TOAST_ROLE = [
+            'Mitäs porukka on mieltä? Eikös $nick$ ansaitse roolin $role$?\n\n',
+            'Tästä hyvästä hänen roolikseen on nyt määritetty $role$!\n\n',
+            '$nick$, rooliksesi on aktiivisuutesi ansiosta määritetty $role$!\n\n',
+            'Aktiivisuus kannattaa: $nick$ sai roolin $role$!\n\n',
+            'Kyllä kannatti höpötellä, $nick$: rooliksesi on määritetty $role$!\n\n',
+        ]
 
-# Otsikon etuliite (jätä tyhjäksi, jos et halua etuliitettä)
-# Escapeta (\) emoji, jos haluat, ettei Discord korvaa sitä omalla versiollaan
-CHAT_LOG_TOAST_PREFIX = [
-    '\🤗 ',
-    '\❤️ ',
-    '\💚 ', 
-    '\💜 ',
-    '\🧡 ',
-    '\💙 ',
-    '\🤍 ',
-    '\🤎 ', 
-    '\💗 ', 
-    '\💖 ',
-]
+        # Onnittelut
+        self.CHAT_LOG_TOAST_KUDOS = [
+            'Sanoisin, että onnittelut ovat paikallaan. Onnittelut!',
+            'Onnittelut ~~perheenlisäyksestä~~ huikeasta saavutuksesta!',
+            'Onnittelut ~~ripille pääsystä~~ ihan käsittämättömän hienosta saavutuksesta!',
+            'Onnittelut ~~syntymäpäivän johdosta~~ vahvasta suorituksesta!',
+            'Onnitella kannattaa, kun onniteltavaa on. Onnitteluni siis.',
+            'Lasten mehuhetki päättyi ikävästi, mutta $nick$ hymyilee varsin leveästi. Onnea!',
+            'Suosiiko onni rohkeaa? Onko $nick$ rohkea? Tarvittiinko tähän onnea? Onnea!',
+            'Ihan käsittämätöntä, miten hienosti jotkut onnistuvat pyrkimyksissään. Onnea!',
+            'Kelpaa onnitella, kun tunteella ja taidolla tehdään tällaisia valtavan hienoja saavutuksia.'
+        ]
 
-# Otsikon jälkiliite (jätä tyhjäksi, jos et halua jälkiliitettä)
-#  'prefix': sama kuin etuliite
-#  'random_prefix': sama kuin etuliite, mutta uudestaan arvottuna
-#  [uusi_lista]
-CHAT_LOG_TOAST_SUFFIX = 'prefix'
+        # Onnittelu-embedin reunaväri
+        #  'role' = (viimeksi) saavutetun roolin väri
+        #  '0xHEX' = asetettu väri
+        #  '' = satunnainen väri
+        self.CHAT_LOG_TOAST_COLOR = 'role'
 
-# Onnittelua edeltävä teksti, jos uusi rooli saavutettu
-CHAT_LOG_TOAST_ROLE = [
-    'Mitäs porukka on mieltä? Eikös $nick$ ansaitse roolin $role$?\n\n',
-    'Tästä hyvästä hänen roolikseen on nyt määritetty $role$!\n\n',
-    '$nick$, rooliksesi on aktiivisuutesi ansiosta määritetty $role$!\n\n',
-    'Aktiivisuus kannattaa: $nick$ sai roolin $role$!\n\n',
-    'Kyllä kannatti höpötellä, $nick$: rooliksesi on määritetty $role$!\n\n',
-]
+        # Käyttäjän thumbnail onnittelu-embedissä
+        self.CHAT_LOG_TOAST_THUMBNAIL = True
 
-# Onnittelut
-CHAT_LOG_TOAST_KUDOS = [
-    'Sanoisin, että onnittelut ovat paikallaan. Onnittelut!',
-    'Onnittelut ~~perheenlisäyksestä~~ huikeasta saavutuksesta!',
-    'Onnittelut ~~ripille pääsystä~~ ihan käsittämättömän hienosta saavutuksesta!',
-    'Onnittelut ~~syntymäpäivän johdosta~~ vahvasta suorituksesta!',
-    'Onnitella kannattaa, kun onniteltavaa on. Onnitteluni siis.',
-    'Lasten mehuhetki päättyi ikävästi, mutta $nick$ hymyilee varsin leveästi. Onnea!',
-    'Suosiiko onni rohkeaa? Onko $nick$ rohkea? Tarvittiinko tähän onnea? Onnea!',
-    'Ihan käsittämätöntä, miten hienosti jotkut onnistuvat pyrkimyksissään. Onnea!',
-    'Kelpaa onnitella, kun tunteella ja taidolla tehdään tällaisia valtavan hienoja saavutuksia.'
-]
+# Serverikohtainen asetusluokka
+class ChatLogServerA(ChatLogDefaults): # 1. pakollinen rivi
+    # ^^^^^^^^^^^^^^ luokan nimi, johon viitataan CHAT_LOG_SERVERS-asetuksessa
+    def __init__(self):                # 2. pakollinen rivi 
+    
+        ChatLogDefaults.__init__(self) # 3. pakollinen rivi
+       
+        # Roolikohtaiset nimimerkki-prefixit (mIRC-lokitallennusta varten):
+        self.CHAT_LOG_NICK_PREFIXES = {
+            '217546906765623296': '@',
+            '217577600493682689': '+',
+            'default': '',
+        }
+        
+        # Tasokohtaiset roolit
+        self.CHAT_LOG_AWARDS = {
+            '2': '770359140110958632', # 500 sanaa, jos käytössä oletuslaskukaava
+            '5': '770359752336080906', # 5 000 sanaa
+            '10': '770360163067625512', # 22 500 sanaa
+            '20': '770361085370433536', # 95 000 sanaa
+        }
 
-# Onnittelu-embedin reunaväri
-#  'role' = (viimeksi) saavutetun roolin väri
-#  '0xHEX' = tietty väri
-#  '' = satunnainen
-CHAT_LOG_TOAST_COLOR = 'role'
-
-# Käyttäjän thumbnail onnittelu-embedissä
-CHAT_LOG_TOAST_THUMBNAIL = True
+        # Tasoilmoituskanava ('' = ilmoitus tulee sille kanavalle, missä viesti on lähetetty)
+        self.CHAT_LOG_LEVELING_CHAN = ''
 ```
 </details>
 
