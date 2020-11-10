@@ -89,11 +89,15 @@ Lokihaku:<br>
 
 ```
 !loki (§käyttäjä) regex-haku
-    - Hakee maksimissaan 10 vanhinta osumaa
+    - Tulokset vanhimmasta uusimpaan
     - Esimerkki: !loki §NickAndros ol?isi?pa (kalja|olutt)a
 !lokir --||--
-    - Hakee maksimissaan 10 uusinta osumaa
-    - Ei sisällä käsittelytavan vuoksi päivämääriä mIRC-lokihaussa
+    - Tulokset uusimmasta vanhimpaan
+    - mIRC-lokihaku: ei sisällä päivämääriä
+!taso
+    - Kertoo käyttäjän tason
+!tasot
+    - Kertoo top x -käyttäjät
 !historia (kanavan id)
     - Tallentaa halutun/tämänhetkisen kanavan lokin tietokantaan ja/tai tekstitiedostoon
     - Useita prosesseja voi olla menossa samanaikaisesti
@@ -109,12 +113,16 @@ Lokihaku:<br>
 <summary>Konfigurointi</summary>
 
 ```python
+# ---------------------------------------------------------------------------------------------------------
+# chat_log.py
+# ---------------------------------------------------------------------------------------------------------
+
 # Serverit, joiden keskustelut logataan tietokantaan ja/tai tekstitiedostoon
 CHAT_LOG_SERVERS = {
     '217544751639953409': {
         'database': True, # tietokantatallennus (hyödyllinen regex-lokihauissa)
         'log_file': True, # tiedostotallennus (mIRC-lokiformaatissa)
-        'channels': ['217576842654121984', '218529352617426944', '399506424406736896'], # logattavat kanavat ([] = kaikki kanavat)
+        'channels': ['217576842654121984', '218529352617426944'], # logattavat kanavat ([] = kaikki kanavat)
         'class': 'ChatLogServerA', # serverikohtaisten asetusten luokka (nimi ei saa sisältää erikoismerkkejä tai välilyöntejä)
     },
 }
@@ -139,8 +147,17 @@ class ChatLogDefaults:
         # 'both' = molempiin
         self.CHAT_LOG_HISTORY_SAVED_TO = 'both'
         
+        # Lokihaku (!loki) tietokannasta (db) tai tekstitiedostosta (text)
+        self.CHAT_LOG_SEARCH_METHOD = 'db'
+        
         # Tasoilmoitukset käytössä
         self.CHAT_LOG_LEVELING_SPAM = True
+        
+        # Linkki ensimmäiseen viestiin !taso- ja !tasot-komennoissa
+        self.CHAT_LOG_LEVELS_JUMP_URLS = True
+        
+        # Top-listan maksimi
+        self.CHAT_LOG_TOP = 5
 
         # Tasot nousevat retrospektiivisesti, kun kanavan keskusteluhistoria tallennetaan komennolla
         # (Tyhjennä users.json-tiedostossa serverikohtainen sisältö ("server_id": {}) tai poista koko tiedosto ennen tätä, mikäli 
